@@ -1,60 +1,128 @@
-let usuario = document.getElementById("usuario");
-let mensaje = document.getElementById("mensaje");
+let intentos = 0;
+const maxIntentos = 3;
+const tiempoBloqueo = 30;
 
-usuario.addEventListener("input", function(e){
+const formulario = document.getElementById("formulario");
+const usuario = document.getElementById("usuario");
+const password = document.getElementById("password");
 
-    let valorOriginal = this.value;
+const mensaje = document.getElementById("mensaje");
+const mensajePassword = document.getElementById("mensajePassword");
+const mensajeGeneral = document.getElementById("mensajeGeneral");
 
-    this.value = this.value.toLowerCase().replace(/[^a-záéíóúñ]/gi, "");
+const btnEnviar = document.getElementById("btnEnviar");
+const contador = document.getElementById("contador");
+const togglePassword = document.getElementById("togglePassword");
 
-    if(valorOriginal !== this.value && this.value !== ""){
-        this.style.borderColor = "red";
-        this.style.boxShadow = "0 0 5px red";
-        mensaje.textContent = "No se permiten números ni símbolos";
-    } 
-    else if(this.value){
-        this.style.borderColor = "green";
-        this.style.boxShadow = "0 0 5px green";
-        mensaje.textContent = "Usuario correcto";
-    } 
-    else {
-        this.style.borderColor = "yellow";
-        this.style.boxShadow = "0 0 5px yellow";
-        mensaje.textContent = "Campo requerido";
-    }
 
+
+usuario.addEventListener("input", function () {
+
+    const longitud = usuario.value.length;
+
+    mensaje.textContent = longitud + " / 3 caracteres mínimos";
+    mensaje.style.color = longitud < 3 ? "red" : "green";
+});
+
+
+password.addEventListener("input", function () {
+
+    const longitud = password.value.length;
+
+    contador.textContent = longitud + " / 10 caracteres";
+    contador.style.color = longitud < 10 ? "red" : "green";
 });
 
 
 
-let password = document.getElementById("password");
-let mensajePassword = document.getElementById("mensajePassword");
+togglePassword.addEventListener("click", function () {
 
-password.addEventListener("input", function(){
+    const esPassword = password.type === "password";
 
-    let valor = this.value;
-
-    if(valor.length === 0){
-        this.style.borderColor = "yellow";
-        this.style.boxShadow = "0 0 5px yellow";
-        mensajePassword.textContent = "Campo requerido";
-    }
-    else if(valor.length < 10){
-        this.style.borderColor = "red";
-        this.style.boxShadow = "0 0 5px red";
-        mensajePassword.textContent = "La contraseña debe tener mínimo 10 caracteres";
-    }
-    else{
-        this.style.borderColor = "green";
-        this.style.boxShadow = "0 0 5px green";
-        mensajePassword.textContent = "Contraseña válida";
-    }
-
+    password.type = esPassword ? "text" : "password";
+    togglePassword.textContent = esPassword ? "Ocultar" : "Mostrar";
 });
+
+
+
+formulario.addEventListener("submit", function (e) {
+
+    e.preventDefault();
+
+    mensajeGeneral.textContent = "";
+
+    const usuarioValido = usuario.value.trim().length >= 3;
+    const passwordValido = password.value.trim().length >= 10;
+
     
+    if (!usuarioValido) {
+
+        mensaje.style.color = "red";
+        mensaje.textContent = "El usuario debe tener mínimo 3 caracteres.";
+        return;
+    }
+
+    if (!passwordValido) {
+
+        intentos++;
+
+        mensajePassword.style.color = "red";
+        mensajePassword.textContent =
+            "Contraseña inválida. Intentos restantes: " + (maxIntentos - intentos);
+
+        if (intentos >= maxIntentos) {
+            bloquearFormulario();
+        }
+
+        return;
+    }
+
+    mensajeGeneral.style.color = "green";
+    mensajeGeneral.textContent = "Formulario enviado correctamente ✔";
+
+    formulario.reset();
+
+    mensaje.textContent = "";
+    mensajePassword.textContent = "";
+    contador.textContent = "0 / 10 caracteres";
+    contador.style.color = "gray";
+
+    intentos = 0;
+});
 
 
 
+function bloquearFormulario() {
 
+    let tiempoRestante = tiempoBloqueo;
 
- 
+    usuario.disabled = true;
+    password.disabled = true;
+    btnEnviar.disabled = true;
+    togglePassword.disabled = true;
+
+    const intervalo = setInterval(function () {
+
+        mensajeGeneral.style.color = "red";
+        mensajeGeneral.textContent =
+            "Demasiados intentos. Espera " + tiempoRestante + " segundos.";
+
+        tiempoRestante--;
+
+        if (tiempoRestante < 0) {
+
+            clearInterval(intervalo);
+
+            usuario.disabled = false;
+            password.disabled = false;
+            btnEnviar.disabled = false;
+            togglePassword.disabled = false;
+
+            mensajeGeneral.style.color = "black";
+            mensajeGeneral.textContent = "Puedes intentarlo nuevamente.";
+
+            intentos = 0;
+        }
+
+    }, 1000);
+}
